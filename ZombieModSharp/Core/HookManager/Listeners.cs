@@ -302,7 +302,7 @@ public class Listeners : IListeners, IClientListener, IGameListener, IEntityList
         {
             _modsharp.PushTimer(() =>
             {
-                _grenadeEffect.ApplyLightGrenade(entity, 15f);
+                _grenadeEffect.ApplyLightGrenade(entity, 45f);
             }, 1.3f, GameTimerFlags.StopOnMapEnd);
         }
     }

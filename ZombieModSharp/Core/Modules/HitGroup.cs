@@ -38,7 +38,7 @@ public class HitGroup : IHitGroup
 
             hitgroupConfig = JsonSerializer.Deserialize<Dictionary<string, float>>(cleanedJson) ?? [];
 
-            _logger.LogInformation("Successfully loaded {count} weapon configurations", hitgroupConfig.Count);
+            _logger.LogInformation("Successfully loaded {count} hitgroup configurations", hitgroupConfig.Count);
         }
         catch (Exception ex)
         {
@@ -52,16 +52,13 @@ public class HitGroup : IHitGroup
             return;
         }
 
-        /*
         for (int i = 0; i < higroupDatas.Length; i++)
         {
-            if (hitgroupConfig.TryGetValue(i.ToString(), out var kb))
-            {
-                higroupDatas[i] = kb;
-                _logger.LogInformation("Found hitgroup: {index} | Knockback: {kb}", i, kb);
-            }
+            // reset first so reloading a config with a missing key falls back to 1.0
+            higroupDatas[i] = hitgroupConfig.TryGetValue(i.ToString(), out var kb) ? kb : 1.0f;
         }
-        */
+
+        _logger.LogInformation("Hitgroup knockback: {values}", string.Join(", ", higroupDatas));
     }
     
     public float GetHitgroupKnockback(int hitgroup)

@@ -23,8 +23,9 @@ public class Hooks : IHooks
     private readonly IWeapons _weapons;
     private readonly ICvarServices _cvarServices;
     private readonly IEconItemManager _econItemManager;
+    private readonly IKnockback _knockback;
 
-    public Hooks(ISharedSystem sharedSystem, IPlayerManager playerManager, IInfect infect, IGrenadeEffect grenadeEffect, IWeapons weapons, ICvarServices cvarServices)
+    public Hooks(ISharedSystem sharedSystem, IPlayerManager playerManager, IInfect infect, IGrenadeEffect grenadeEffect, IWeapons weapons, ICvarServices cvarServices, IKnockback knockback)
     {
         _sharedSystem = sharedSystem;
         _playerManager = playerManager;
@@ -36,6 +37,7 @@ public class Hooks : IHooks
         _weapons = weapons;
         _cvarServices = cvarServices;
         _econItemManager = _sharedSystem.GetEconItemManager();
+        _knockback = knockback;
     }
 
     public void Init()
@@ -43,6 +45,7 @@ public class Hooks : IHooks
         _hookManager.PlayerWeaponCanEquip.InstallHookPre(OnCanEquip);
         _hookManager.PlayerGetMaxSpeed.InstallHookPre(OnGetMaxSpeed);
         _hookManager.PlayerDispatchTraceAttack.InstallHookPre(OnTakeDamage);
+        _hookManager.PlayerDispatchTraceAttack.InstallHookPost(OnTakeDamagePost);
         _hookManager.GiveNamedItem.InstallHookPost(OnGiveNamedItemPost);
         _hookManager.PlayerCanAcquire.InstallHookPre(OnCanAcquire);
     }
@@ -52,6 +55,7 @@ public class Hooks : IHooks
         _hookManager.PlayerWeaponCanEquip.RemoveHookPre(OnCanEquip);
         _hookManager.PlayerGetMaxSpeed.RemoveHookPre(OnGetMaxSpeed);
         _hookManager.PlayerDispatchTraceAttack.RemoveHookPre(OnTakeDamage);
+        _hookManager.PlayerDispatchTraceAttack.RemoveHookPost(OnTakeDamagePost);
         _hookManager.GiveNamedItem.RemoveHookPost(OnGiveNamedItemPost);
         _hookManager.PlayerCanAcquire.RemoveHookPre(OnCanAcquire);
     }
@@ -99,7 +103,6 @@ public class Hooks : IHooks
         var attacker = _entityManager.FindEntityByHandle(param.AttackerPawnHandle)?.GetOriginalController()?.GetGameClient();
 
         var client = param.Controller.GetGameClient();
-        var victimPawn = param.Controller.AsPlayerPawn(true);
 
         if (attacker == null || client == null)
         {
@@ -158,6 +161,42 @@ public class Hooks : IHooks
         }
 
         return result;
+    }
+
+    private void OnTakeDamagePost(IPlayerDispatchTraceAttackHookParams param, HookReturnValue<long> result)
+    {
+        if (!_infect.IsInfectStarted() || param.Damage <= 0)
+            return;
+
+        var attacker = _entityManager.FindEntityByHandle(param.AttackerPawnHandle)?.GetOriginalController()?.GetGameClient();
+        var client = param.Controller.GetGameClient();
+
+        if (attacker == null || client == null)
+            return;
+
+        var attackerPlayer = _playerManager.GetOrCreatePlayer(attacker);
+        var victimPlayer = _playerManager.GetOrCreatePlayer(client);
+
+        if (!attackerPlayer.IsHuman() || !victimPlayer.IsInfected())
+            return;
+
+        var inflictorName = _entityManager.FindEntityByHandle(param.InflictorHandle)?.Classname ?? string.Empty;
+
+        // HE grenade: no knockback.
+        if (inflictorName.Contains("hegrenade"))
+            return;
+
+        // Fire damage must reach Knockback as "inferno" (it slows instead of pushing).
+        // Otherwise the attacker's active weapon would be used and fire ticks would push the zombie.
+        string weaponName;
+        
+        if (inflictorName.Contains("inferno"))
+            weaponName = "inferno";
+
+        else
+            weaponName = attacker.GetPlayerController()?.GetPlayerPawn()?.GetActiveWeapon()?.Classname ?? inflictorName;
+
+        _knockback.KnockbackClient(client, attacker, weaponName, param.Damage, (int)param.HitGroup);
     }
 
     private void OnGiveNamedItemPost(IGiveNamedItemHookParams param, HookReturnValue<IBaseWeapon> result)

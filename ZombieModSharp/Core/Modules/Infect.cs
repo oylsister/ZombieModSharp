@@ -311,6 +311,9 @@ public class Infect : IInfect
 
     public void OnRoundStart()
     {
+        // new round -> no zombies yet, reset the dynamic knockback from the previous round.
+        _knockback.SetDynamicKnockbackScale(1.0f);
+
         _modSharp.PrintChannelAll(HudPrintChannel.Chat, $"{ZombieModSharp.Prefix} Current game mode is \x05Humans vs. Zombies\x01, the goal for zombies is to infect all humans by knifing them.");
     }
 
@@ -411,19 +414,19 @@ public class Infect : IInfect
         {
             var isAlive = client.GetPlayerPawn()?.IsAlive ?? false;
 
-            if (client.Team == CStrikeTeam.CT && isAlive)
+            if (client.Team == CStrikeTeam.CT)
             {
                 if(isAlive)
                     ctCount++;
-                
+
                 else
                     possibleZombieCount++;
             }
-            else if (client.Team == CStrikeTeam.TE && isAlive)
+            else if (client.Team == CStrikeTeam.TE)
             {
                 if(isAlive)
                     tCount++;
-                
+
                 else
                     possibleZombieCount++;
             }
@@ -434,11 +437,15 @@ public class Infect : IInfect
         float maxZombiesForScale = _cvarServices.CvarList["Cvar_InfectKnockbackDynamicScaleMaxZombie"]?.GetInt32() ?? 1;
         float maxKnockbackScale = _cvarServices.CvarList["Cvar_InfectKnockbackDynamicScale"]?.GetFloat() ?? 1.0f;
 
-        if(maxKnockbackScale > 1.0f)
+        if(maxKnockbackScale > 1.0f && maxZombiesForScale > 0)
         {
             var zombieRatio = Math.Min(tCount + possibleZombieCount, maxZombiesForScale) / maxZombiesForScale;
             var dynamicKnockbackScale = 1.0f + zombieRatio * (maxKnockbackScale - 1.0f);
             _knockback.SetDynamicKnockbackScale(dynamicKnockbackScale);
+        }
+        else
+        {
+            _knockback.SetDynamicKnockbackScale(1.0f);
         }
 
         if (ctCount <= 0 && tCount > 0)

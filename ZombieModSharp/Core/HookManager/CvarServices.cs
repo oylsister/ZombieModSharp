@@ -42,7 +42,7 @@ public class CvarServices : ICvarServices
         CvarList["Cvar_InfectKnockbackScale"] = _conVarManager.CreateConVar("zms_infect_knockback_scale", 1.0f, 0.01f, 100.0f, "Knockback scale for modifying", ConVarFlags.Release);
         CvarList["Cvar_InfectKnockbackJumpScale"] = _conVarManager.CreateConVar("zms_infect_knockback_jump_scale", 1.8f, 0.01f, 100.0f, "Knockback jump scale for modifying", ConVarFlags.Release);
         CvarList["Cvar_InfectKnockbackDynamicScaleMaxZombie"] = _conVarManager.CreateConVar("zms_infect_knockback_dynamic_scale_max_zombie", 63, 1, 64, "Number of zombie to reach maximum dynamic scale", ConVarFlags.Release);
-        CvarList["Cvar_InfectKnockbackDynamicScale"] = _conVarManager.CreateConVar("zms_infect_knockback_dynamic_scale", 1.48f, 1.0f, 2.0f, "Set more than 1.0 will enable dynamic knockback scale based on how many human left.", ConVarFlags.Release);
+        CvarList["Cvar_InfectKnockbackDynamicScale"] = _conVarManager.CreateConVar("zms_infect_knockback_dynamic_scale", 1.48f, 1.0f, 2.0f, "Maximum dynamic knockback scale. Set more than 1.0 to scale knockback up as the zombie count grows.", ConVarFlags.Release);
         CvarList["Cvar_InfectWarmupEnabled"] = _conVarManager.CreateConVar("zms_infect_warmup_enabled", false, "Enable infection game during warmup or not", ConVarFlags.Release);
         CvarList["Cvar_InfectDamageCash"] = _conVarManager.CreateConVar("zms_infect_damage_cash", 1.0f, 0.0f, 100.0f, "Multiplier cash that will receive when damage the zombie.", ConVarFlags.Release);
         CvarList["Cvar_InfectHumanWinOverlay"] = _conVarManager.CreateConVar("zms_infect_human_win_overlay", "particles/oylsister/human_overlay.vpcf", "Overlay image path for human win in infection mode.", ConVarFlags.Release);
@@ -83,8 +83,18 @@ public class CvarServices : ICvarServices
             ShakeHead.Set(0);
         }
 
+        // Push the initial cvar values into Knockback. The change hook only fires when a value
+        // actually changes, so without this the defaults (e.g. jump scale 1.8) never reach it.
+        ApplyKnockbackScales();
+
         AutoExecConfigFile();
         ApplyGrenadeStackLimit();
+    }
+
+    private void ApplyKnockbackScales()
+    {
+        _knockback.SetKnockbackScale(CvarList["Cvar_InfectKnockbackScale"]?.GetFloat() ?? 1.0f);
+        _knockback.SetJumpKnockbackScale(CvarList["Cvar_InfectKnockbackJumpScale"]?.GetFloat() ?? 1.0f);
     }
 
     public void Shutdown()

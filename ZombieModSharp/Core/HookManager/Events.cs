@@ -92,8 +92,6 @@ public class Events : IEvents
         var zmClient = _playerManager.GetOrCreatePlayer(client);
         var zmAttacker = _playerManager.GetOrCreatePlayer(attackerClient);
 
-        var hitGroup = e.GetInt("hitgroup");
-
         if (zmClient.IsHuman() && zmAttacker.IsInfected())
         {
             if(_infect.IsTestMode())
@@ -128,7 +126,7 @@ public class Events : IEvents
                 }
 
                 _soundServices.ZombieHurtSound(pawn);
-                _knockback.KnockbackClient(client, attackerClient, weapon, damage, hitGroup);
+                // Knockback is applied in Hooks.OnTakeDamagePost (per trace, uses raw damage).
             }
         }
     }
