@@ -143,14 +143,8 @@ public class Events : IEvents
         if(client == null)
             return;
 
-        if (controller != null && controller.IsValid())
-        {
-            // �p�G�O Leader�A���`������ Glow
-            if (_LeaderServices.IsClientLeader(controller))
-            {
-                _glowServices.DisablePlayerGlow(controller);
-            }
-        }
+        // Kill any glow following this player on death (leader or leftover glow).
+        _glowServices.DisablePlayerGlow(client);
 
         if(_playerManager.GetOrCreatePlayer(client).IsInfected())
         {

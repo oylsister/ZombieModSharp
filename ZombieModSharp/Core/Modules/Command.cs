@@ -317,6 +317,12 @@ public class Command : ICommand
             return;
         }
 
+        if (_leaderServices.IsLeaderLimitReached())
+        {
+            ReplyToCommand(client, $"Leader limit reached ({_leaderServices.GetMaxLeaders()}). Remove a leader first.");
+            return;
+        }
+
         if (_leaderServices.AssignLeader(target_controller))
         {
             ReplyToCommand(client, $"{target_controller.GetGameClient()?.Name} is leader now.");

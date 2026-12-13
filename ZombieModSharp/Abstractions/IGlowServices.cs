@@ -21,6 +21,9 @@ public interface IGlowServices
 
     public void DisablePlayerGlow(IPlayerController controller);
 
+    /// <summary>Kill the glow by the client's controller index (safe to call while disconnecting).</summary>
+    public void DisablePlayerGlow(IGameClient client);
+
     public void CleanupAll();
 
     public string? GetModelNameSafe(IPlayerPawn pawn);

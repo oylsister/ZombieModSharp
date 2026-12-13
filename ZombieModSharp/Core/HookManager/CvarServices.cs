@@ -68,6 +68,8 @@ public class CvarServices : ICvarServices
         CvarList["Cvar_ZKnifeDamage"] = _conVarManager.CreateConVar("zms_zknife_damage", 20000, 1, 1000000, "Damage dealt by power knife", ConVarFlags.Release);
         CvarList["Cvar_ZKnifeUsesPerRound"] = _conVarManager.CreateConVar("zms_zknife_uses_per_round", 1, 1, 120, "Maximum number of times each player can use zknife per round", ConVarFlags.Release);
         CvarList["Cvar_GrenadeStackLimit"] = _conVarManager.CreateConVar("zms_grenade_stack_limit", 3, 1, 10, "Maximum visible stack count per grenade type.", ConVarFlags.Release);
+
+        CvarList["Cvar_LeaderMax"] = _conVarManager.CreateConVar("zms_leader_max", 1, 0, 64, "Maximum number of leaders at the same time [0 = unlimited]", ConVarFlags.Release);
         // we check if covar existed or not.
         
         _conVarManager.InstallChangeHook(CvarList["Cvar_InfectKnockbackScale"]!, OnConVarChange);

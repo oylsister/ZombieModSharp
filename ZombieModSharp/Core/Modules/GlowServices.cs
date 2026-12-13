@@ -35,9 +35,14 @@ public class GlowServices : IGlowServices
     {
         var controllerIndex = target.ControllerIndex;
 
-        if (_glowingEntities.ContainsKey(controllerIndex))
+        if (_glowingEntities.TryGetValue(controllerIndex, out var existing))
         {
-            return false;
+            // Still alive -> keep the current glow.
+            if (existing.Any(e => e != null && e.IsValidEntity))
+                return false;
+
+            // Stale entry (entities already removed by the engine) -> drop it and recreate.
+            _glowingEntities.Remove(controllerIndex);
         }
 
         var model = GetModelNameSafe(pawn);
@@ -144,27 +149,32 @@ public class GlowServices : IGlowServices
 
     public void DisablePlayerGlow(IPlayerController controller)
     {
-        if (controller == null || !controller.IsValid())
+        if (controller == null)
             return;
 
-        var controllerIndex = controller.Index;
+        DisablePlayerGlow(controller.Index);
+    }
 
-        if (!_glowingEntities.ContainsKey(controllerIndex))
-        {
+    public void DisablePlayerGlow(IGameClient client)
+    {
+        if (client == null)
             return;
-        }
 
-        if (_glowingEntities.TryGetValue(controllerIndex, out var entities))
+        DisablePlayerGlow(client.ControllerIndex);
+    }
+
+    private void DisablePlayerGlow(int controllerIndex)
+    {
+        if (!_glowingEntities.TryGetValue(controllerIndex, out var entities))
+            return;
+
+        foreach (var ent in entities)
         {
-            foreach (var ent in entities)
-            {
-                if (ent.IsValidEntity)
-                    ent.AcceptInput("Kill");
-            }
-
-            _glowingEntities.Remove(controllerIndex);
-            
+            if (ent != null && ent.IsValidEntity)
+                ent.AcceptInput("Kill");
         }
+
+        _glowingEntities.Remove(controllerIndex);
     }
 
     public void CleanupAll()

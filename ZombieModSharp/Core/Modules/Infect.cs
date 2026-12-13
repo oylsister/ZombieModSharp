@@ -96,10 +96,8 @@ public class Infect : IInfect
             return;
         }
 
-        if (_leaderServices.IsClientLeader(clientController))
-        {
-            _glowServices.DisablePlayerGlow(clientController);
-        }
+        // Kill any glow following this player once infected (leader or leftover glow).
+        _glowServices.DisablePlayerGlow(client);
 
         clientController.SwitchTeam(CStrikeTeam.TE);
 

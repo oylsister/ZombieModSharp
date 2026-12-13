@@ -19,20 +19,38 @@ public class LeaderServices : ILeaderServices
     private readonly IGameEventManager _gameEventManager;
     private readonly IPlayerManager _playerManager;
     private readonly IModSharp _modsharp;
+    private readonly ICvarServices _cvarServices;
 
     //Vote logics for leader side
     private readonly Dictionary<string, HashSet<string>> _voteMap = new();
     private readonly object _voteLock = new();
     public event Action<IPlayerController, bool>? OnLeaderStatusChanged;
 
-    public LeaderServices(ISharedSystem sharedSystem, ILogger<LeaderServices> logger, IGlowServices glowMethod, IGameEventManager gameEventManager, IPlayerManager playerManager)
+    public LeaderServices(ISharedSystem sharedSystem, ILogger<LeaderServices> logger, IGlowServices glowMethod, IGameEventManager gameEventManager, IPlayerManager playerManager, ICvarServices cvarServices)
     {
         _sharedSystem = sharedSystem;
         _logger = logger;
         _glowMethod = glowMethod;
         _gameEventManager = gameEventManager;
         _playerManager = playerManager;
+        _cvarServices = cvarServices;
         _modsharp = _sharedSystem.GetModSharp();
+    }
+
+    public int GetMaxLeaders()
+    {
+        return _cvarServices.CvarList.TryGetValue("Cvar_LeaderMax", out var cvar) && cvar != null
+            ? Math.Max(0, cvar.GetInt32())
+            : 0;
+    }
+
+    public bool IsLeaderLimitReached()
+    {
+        var max = GetMaxLeaders();
+        if (max <= 0)
+            return false;
+
+        return _leaders.Count(c => c != null && c.IsValid()) >= max;
     }
 
     public void VoteLeader(IGameClient voter, IGameClient target)
@@ -61,6 +79,12 @@ public class LeaderServices : ILeaderServices
         if (IsClientLeader(target.GetPlayerController()))
         {
             _modsharp.PrintChannelFilter(HudPrintChannel.Chat, $"{ZombieModSharp.Prefix} Target player is already a leader.", new RecipientFilter(voter));
+            return;
+        }
+
+        if (IsLeaderLimitReached())
+        {
+            _modsharp.PrintChannelFilter(HudPrintChannel.Chat, $"{ZombieModSharp.Prefix} Leader limit reached ({GetMaxLeaders()}). No more leaders can be voted.", new RecipientFilter(voter));
             return;
         }
 
@@ -106,6 +130,9 @@ public class LeaderServices : ILeaderServices
         if (!controller.IsValid())
             return false;
 
+        if (IsLeaderLimitReached())
+            return false;
+
         if (!_leaders.Contains(controller))
         {
             _leaders.Add(controller);
@@ -124,15 +151,19 @@ public class LeaderServices : ILeaderServices
         if (!_leaders.Remove(controller))
             return false;
 
+        _glowMethod.DisablePlayerGlow(controller);
         OnLeaderStatusChanged?.Invoke(controller, false);
         return true;
     }
 
-    
+
     public void ClearAllLeaders()
     {
         foreach (var controller in _leaders.ToList())
+        {
+            _glowMethod.DisablePlayerGlow(controller);
             OnLeaderStatusChanged?.Invoke(controller, false);
+        }
 
         _leaders.Clear();
     }

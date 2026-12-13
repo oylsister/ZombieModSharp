@@ -97,6 +97,13 @@ public class Listeners : IListeners, IClientListener, IGameListener, IEntityList
         if (client.IsHltv)
             return;
 
+        // Leader leaving: drop leader status and kill the glow entity following them.
+        var controller = client.GetPlayerController();
+        if (controller != null && _leaderServices.IsClientLeader(controller))
+            _leaderServices.RemoveLeader(controller);
+
+        _glowServices.DisablePlayerGlow(client);
+
         _playerManager.RemovePlayer(client);
     }
     

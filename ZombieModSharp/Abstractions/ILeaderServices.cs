@@ -15,6 +15,11 @@ namespace ZombieModSharp.Abstractions
 
         public IEnumerable<IPlayerController> GetAllLeaders();
 
+        /// <summary>Maximum number of leaders allowed (0 = unlimited).</summary>
+        public int GetMaxLeaders();
+
+        public bool IsLeaderLimitReached();
+
         public void ReloadLeaderList(ISharedSystem sharedSystem);
 
         public void UpdateClientClanTags();
