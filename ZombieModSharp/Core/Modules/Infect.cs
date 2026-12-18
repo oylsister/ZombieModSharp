@@ -103,6 +103,22 @@ public class Infect : IInfect
 
         var clientZombieClass = zmPlayer.ZombieClass ?? _playerClasses.GetClassByName(_cvarServices.CvarList["Cvar_ZombieDefault"]?.GetString() ?? "");
 
+        // implement model changed and health.
+        var pawn = clientController.GetPlayerPawn();
+
+        if (pawn == null)
+        {
+            _logger.LogError("The client controller is null!");
+            return;
+        }
+
+        var item = pawn.GetWeaponBySlot(GearSlot.Pistol);
+
+        if(item != null && !string.IsNullOrEmpty(item.HammerId))
+        {
+            pawn.DropWeapon(item);
+        }
+
         if(motherzombie)
         {
             if(_cvarServices.CvarList["Cvar_InfectMotherZombieSpawn"]?.GetBool() ?? false)
@@ -113,15 +129,6 @@ public class Infect : IInfect
 
             if(motherZombieClass != null)
                 clientZombieClass = motherZombieClass;
-        }
-
-        // implement model changed and health.
-        var pawn = clientController.GetPlayerPawn();
-
-        if (pawn == null)
-        {
-            _logger.LogError("The client controller is null!");
-            return;
         }
 
         pawn.AllowTakesDamage = true;
@@ -136,37 +143,6 @@ public class Infect : IInfect
         }
 
         _playerClasses.ApplyPlayerClassAttribute(pawn, clientZombieClass);
-
-        // forcing drop all weapon.
-        var weapons = pawn.GetWeaponService()?.GetMyWeapons();
-
-        if (weapons == null)
-        {
-            _logger.LogError("Client weapon is null");
-            return;
-        }
-
-        // drop all weapon that has hammerid.
-        /*
-        foreach (var weapon in weapons)
-        {
-            var entity = _entityManager.FindEntityByHandle(weapon)?.As<IBaseWeapon>();
-
-            if (entity == null)
-                continue;
-
-            if (!string.IsNullOrEmpty(entity.HammerId))
-            {
-                pawn.DropWeapon(entity);
-            }
-        }
-        */
-        var item = pawn.GetWeaponBySlot(GearSlot.Pistol);
-
-        if(item != null && !string.IsNullOrEmpty(item.HammerId))
-        {
-            pawn.DropWeapon(item);
-        }
 
         pawn.RemoveAllItems();
         pawn.GiveNamedItem(EconItemId.KnifeTe);
