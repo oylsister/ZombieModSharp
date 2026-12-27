@@ -106,6 +106,12 @@ public class Listeners : IListeners, IClientListener, IGameListener, IEntityList
 
         _playerManager.RemovePlayer(client);
     }
+
+    public void OnClientDisconnected(IGameClient client, NetworkDisconnectionReason reason)
+    {
+        // Events fired during the disconnect (e.g. player_death) can add the player back, so remove again.
+        _playerManager.RemovePlayer(client);
+    }
     
     public void OnResourcePrecache()
     {

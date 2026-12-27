@@ -22,19 +22,39 @@ public class PlayerManager : IPlayerManager
             throw new ArgumentNullException(nameof(client));
         }
         
-        if (_players.ContainsKey(client))
+        if (_players.TryGetValue(client, out var player))
         {
-            return _players[client];
+            // An invalid client must never replace the stored key.
+            if (ReferenceEquals(player.Client, client) || !client.IsValid)
+                return player;
+
+            // ModSharp disposes every client object on map change and creates new ones, but the new object
+            // still equals the disposed one (equality reads the shared native pointer), so swap the key here.
+            _players.Remove(client);
+
+            if (player.BelongsTo(client))
+                player.Client = client;
+            else
+                player = new Player(client);
+
+            _players.Add(client, player);
+            return player;
         }
 
-        var player = new Player();
-        _players.Add(client, player);
+        player = new Player(client);
+
+        // Don't track clients that already left (e.g. from a delayed timer).
+        if (client.IsValid)
+            _players.Add(client, player);
+
         return player;
     }
 
     public Dictionary<IGameClient, Player> GetAllPlayers()
     {
-        return _players;
+        // Snapshot of usable clients only. Disposed entries stay stored so that a player's
+        // settings survive the map change until GetOrCreatePlayer swaps the key.
+        return _players.Where(p => p.Key.IsValid).ToDictionary(p => p.Key, p => p.Value);
     }
 
     public void RemovePlayer(IGameClient client)
@@ -46,12 +66,30 @@ public class PlayerManager : IPlayerManager
 // Enhanced ZMPlayer class with all the merged functionality
 public class Player
 {
-    public Player()
+    private readonly ulong _steamId;
+    private readonly ushort _userId;
+
+    public Player(IGameClient client)
     {
+        Client = client;
+
+        // These read native memory, which may be gone for an invalid client.
+        if (client.IsValid)
+        {
+            _steamId = client.SteamId;
+            _userId = client.UserId;
+        }
+
         IsZombie = false;
         MotherZombieStatus = MotherZombieStatus.None;
-
     }
+
+    // The client object currently used as the key in PlayerManager.
+    internal IGameClient Client { get; set; }
+
+    // Bots have no SteamID, so they are matched by UserID instead.
+    internal bool BelongsTo(IGameClient client)
+        => _steamId == client.SteamId && (_steamId != 0 || _userId == client.UserId);
 
     // Core zombie state
     public bool IsZombie { get; set; } = false;
