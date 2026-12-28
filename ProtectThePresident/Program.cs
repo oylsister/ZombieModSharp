@@ -25,6 +25,9 @@ public sealed class Program : IModSharpModule, IEventListener, IClientListener, 
     private const string Prefix = " \x04[Protect Mr.President]\x01";
     private const string Usage = "Usage: vipmode <0-1>";
 
+    /// <summary>The mode can't be enabled once the round has been running for longer than this.</summary>
+    private const double EnableTimeLimit = 90.0;
+
     private readonly IModSharp _modSharp;
     private readonly IClientManager _clients;
     private readonly IEventManager _events;
@@ -37,6 +40,9 @@ public sealed class Program : IModSharpModule, IEventListener, IClientListener, 
 
     private bool _enabled;
     private bool _roundEnded;
+
+    // Null until the first round_start is seen (e.g. the module was loaded mid-round).
+    private double? _roundStartTime;
     private IGameClient? _president;
 
     int IEventListener.ListenerVersion => IEventListener.ApiVersion;
@@ -172,6 +178,12 @@ public sealed class Program : IModSharpModule, IEventListener, IClientListener, 
             return;
         }
 
+        if (_modSharp.EngineTime() - _roundStartTime > EnableTimeLimit)
+        {
+            Reply(client, $"The round started more than {EnableTimeLimit} seconds ago, it is too late to enable this mode.");
+            return;
+        }
+
         if (GetLivingHumans().Count == 0)
         {
             Reply(client, "There are no living humans to become the president.");
@@ -199,6 +211,7 @@ public sealed class Program : IModSharpModule, IEventListener, IClientListener, 
 
             case "round_start":
                 _roundEnded = false;
+                _roundStartTime = _modSharp.EngineTime();
                 Stop();
                 break;
 
@@ -236,6 +249,7 @@ public sealed class Program : IModSharpModule, IEventListener, IClientListener, 
         _glow.Forget();
         Stop();
         _roundEnded = false;
+        _roundStartTime = null;
     }
 
     #endregion
