@@ -1,0 +1,17 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Provided by ModSharp / other modules at runtime (sharp/shared), so never copied next to this module. -->
+    <PackageReference Include="ModSharp.Sharp.Modules.AdminManager.Shared" Version="2.1.242" ExcludeAssets="runtime" />
+    <PackageReference Include="ModSharp.Sharp.Shared" Version="2.1.242" ExcludeAssets="runtime" />
+    <ProjectReference Include="..\ZombieModSharp.Shared\ZombieModSharp.Shared.csproj" Private="false" ExcludeAssets="runtime" />
+  </ItemGroup>
+
+</Project>
